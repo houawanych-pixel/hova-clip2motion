@@ -11,6 +11,8 @@ Turn a video or a screen recording into motion files (FBX and BVH), one per pers
 
 FBX export uses the Blender installed on the computer. Without it you still get BVH.
 
-**Known limits (v0.2):** knees stay slightly bent from the side, feet can float a little, people crossing in front of each other is untested, and so is game footage.
+**New in v0.3:** planted feet are pinned to the floor, and the false knee bend that comes from using one camera is taken out.
+
+**Known limits (v0.3):** a clip shot with a moving camera or on a treadmill gets less foot pinning, people crossing in front of each other is untested, and so is game footage.
 
 Built on [Mocapy](https://github.com/justinjohn0306/Mocapy) (MIT, licence kept in `Mocapy/LICENSE`) and Google MediaPipe (Apache 2.0).

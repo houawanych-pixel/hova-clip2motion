@@ -2,6 +2,7 @@
 Built on Mocapy (MIT) and Google MediaPipe (Apache 2.0)."""
 import glob,os,shutil,subprocess,sys
 import cv2,numpy as np,mediapipe as mp,imageio_ffmpeg
+import legs
 from mocapy.detect.mediapipe_detect import Detector
 from mocapy.pipeline import landmarks_to_bvh
 FF=imageio_ffmpeg.get_ffmpeg_exe()
@@ -54,8 +55,8 @@ def rot(ax,d):
     d=np.radians(d);c,s=np.cos(d),np.sin(d)
     return np.array({'X':[[1,0,0],[0,c,-s],[0,s,c]],'Y':[[c,0,s],[0,1,0],[-s,0,c]],'Z':[[c,-s,0],[s,c,0],[0,0,1]]}[ax])
 
-def finish(txt,fps):
-    """Keep feet on the floor (short jumps survive); also return joint positions for the viewer."""
+def finish(txt,fps,track,size,full=False):
+    """Clean up the legs and feet; also return joint positions for the viewer."""
     L=txt.splitlines();m=next(i for i,l in enumerate(L) if l.startswith('MOTION'));J=[];st=[]
     for l in L[:m]:
         t=l.split()
@@ -65,25 +66,12 @@ def finish(txt,fps):
         elif t[0]=='}':st.pop()
         elif t[0]=='OFFSET':J[st[-1]][2]=np.array(t[1:],float)
         elif t[0]=='CHANNELS':J[st[-1]][3]=t[2:]
-    M=np.array([l.split() for l in L[m+3:] if l.strip()],float);P=[]
-    for row in M:
-        k=0;Wd=[];pos=[]
-        for n,p,o,ch in J:
-            r=np.eye(3);o=o.copy()
-            for c in ch:
-                if 'pos' in c:o['XYZ'.index(c[0])]=row[k]
-                else:r=r@rot(c[0],row[k])
-                k+=1
-            if p<0:Wd.append(r);pos.append(o)
-            else:Wd.append(Wd[p]@r);pos.append(pos[p]+Wd[p]@o)
-        P.append(pos)
-    P=np.array(P);low=P[:,:,1].min(1);d=low[1:];n=max(3,int(fps*.4));pad=np.pad(d,n,mode='edge')
-    base=np.array([pad[j:j+2*n+1].min() for j in range(len(d))])
-    g=np.hanning(2*(n//2)+3)[1:-1];g/=g.sum();base=np.convolve(np.pad(base,len(g)//2,mode='edge'),g,'valid')
-    M[0,1]-=low[0];M[1:,1]-=base;P[0,:,1]-=low[0];P[1:,:,1]-=base[:,None]
+    M=np.array([l.split() for l in L[m+3:] if l.strip()],float)
+    M,P,info=legs.clean(J,M,fps,track,size)
     L[m+2]=f'Frame Time: {1/fps:.8f}'
-    return '\n'.join(L[:m+3]+[' '.join(f'{v:.5f}' for v in r) for r in M])+'\n',dict(
-        names=[j[0] for j in J],parents=[j[1] for j in J],height=float(np.ptp(P[0,:,1])),frames=np.round(P[1:],2).tolist())
+    out='\n'.join(L[:m+3]+[' '.join(f'{v:.5f}' for v in r) for r in M])+'\n'
+    view=dict(names=[j[0] for j in J],parents=[j[1] for j in J],height=float(np.ptp(P[0,:,1])),frames=np.round(P[1:],2).tolist())
+    return (out,view,info) if full else (out,view)
 
 FBX='''
 import bpy,sys
@@ -130,7 +118,7 @@ def capture(video,outdir,boxes,start,end,slow=1,progress=lambda f,t:None):
         for f in p.f:
             if f is None:fr.append(None);px.append(None);hd.append(None);continue
             fr.append([dict(zip('xyz',q)) for q in f[0]@R.T]);px.append([[q[0]*W,q[1]*H,q[2]*W] for q in f[1]]);hd.append(f[2] or None)
-        txt,view=finish(landmarks_to_bvh(fr,px,(W,H),None,frames_hands=hd,mirror=True,stabilize_feet=True,grounding=True),fps*slow)
+        txt,view=finish(landmarks_to_bvh(fr,px,(W,H),None,frames_hands=hd,mirror=True,stabilize_feet=True,grounding=True),fps*slow,p.f,(W,H))
         o=os.path.join(outdir,f'person{n}.bvh');open(o,'w').write(txt);r['view']=view
         r['files']=(['fbx'] if to_fbx(o,fps*slow) else [])+['bvh']
     return dict(people=res,fps=fps,start=a/fps)
