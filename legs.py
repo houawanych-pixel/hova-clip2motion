@@ -150,5 +150,5 @@ def clean(J,M,fps,track,size,parts=None):
             for i,R in((a,G[t+1,par].T@A),(b,A.T@Bm),(c,Bm.T@l['foot'][t])):M[t+1,col[i]:col[i]+3]=euler_yxz(R)
     old=P.copy()
     for t in range(T):fk(t)
-    info=dict(bias=B,plant=[l['plant'] for l in legs],old=old,legs=[(l['a'],l['b'],l['c'],l['d']) for l in legs],px=px)
+    info=dict(G=G,rest=P[0].copy(),bias=B,plant=[l['plant'] for l in legs],old=old,legs=[(l['a'],l['b'],l['c'],l['d']) for l in legs],px=px)
     return M,P,info
