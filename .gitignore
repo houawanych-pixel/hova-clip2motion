@@ -1,0 +1,6 @@
+clips/
+venv/
+uv/
+.ready
+__pycache__/
+*.egg-info/
