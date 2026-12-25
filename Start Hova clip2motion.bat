@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title clip2motion
+title Hova clip2motion
 if exist ".ready" goto run
 echo First run: setting up. This downloads about 500 MB and only happens once.
 where uv >nul 2>nul && (set "UV=uv") || (set "UV=%~dp0uv\uv.exe")

@@ -69,6 +69,6 @@ class S(BaseHTTPRequestHandler):
         if JOBS[m[1]]['state']=='working':return s.out({'error':'Already capturing'},409)
         JOBS[m[1]]=dict(state='working',progress=0,text='Starting');threading.Thread(target=run,args=(m[1],o),daemon=True).start();s.out({})
 if __name__=='__main__':
-    srv=ThreadingHTTPServer(('127.0.0.1',PORT),S);print(f'clip2motion is running: http://localhost:{PORT}\nKeep this window open. Close it to stop.')
+    srv=ThreadingHTTPServer(('127.0.0.1',PORT),S);print(f'Hova clip2motion is running: http://localhost:{PORT}\nKeep this window open. Close it to stop.')
     if '--no-open' not in sys.argv:threading.Timer(1,lambda:webbrowser.open(f'http://localhost:{PORT}')).start()
     srv.serve_forever()
